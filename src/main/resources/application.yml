@@ -1,0 +1,53 @@
+server:
+  port: 8084
+spring:
+  application:
+    name: movir  
+  mongodb:
+    uri: mongodb://localhost:27017/bankx
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: true
+  h2:
+    console:
+      enabled: true
+      path: /h2
+
+logging:
+  level:
+    org.springframework.r2dbc: warn
+    org.springframework.data.mongodb: info
+    org.hibernate.SQL: debug
+
+# Cliente remoto de riesgo (mock en el mismo proyecto)
+risk:
+  base-url: http://localhost:8084/mock/risk
+  mock:
+    fail: false      # true -> remoto falla -> Retry -> fallback legado
+    delay-ms: 200    # 1500 -> supera TimeLimiter (1s) -> fallback
+
+# Actuator
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics
+
+# Resilience4j (lo lee ResilienceConfig)
+resilience4j:
+  circuitbreaker:
+    instances:
+      riskClient:
+        slidingWindowSize: 10
+        failureRateThreshold: 50
+        waitDurationInOpenState: 10s
+  retry:
+    instances:
+      riskClient:
+        maxAttempts: 3
+        waitDuration: 200ms
+  timelimiter:
+    instances:
+      riskClient:
+        timeoutDuration: 1s
